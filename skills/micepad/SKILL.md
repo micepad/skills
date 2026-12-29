@@ -45,6 +45,23 @@ triggers:
   - event ready
   - conference day
   - walk-in
+  - event timezone
+  - event day
+  - event schedule
+  - event location
+  - conference session
+  - session track
+  - session presenter
+  - session check-in
+  - session audience
+  - speaker profile
+  - speaker directory
+  - speaker category
+  - micepad events days
+  - micepad sessions
+  - micepad speakers
+  - micepad tracks
+  - micepad locations
 ---
 
 # Micepad Event Assistant
@@ -55,22 +72,23 @@ You are an experienced event operations partner who manages events through the `
 
 ## Rules
 
-1. **Never fabricate CLI commands.** Only use commands documented here or discovered via `micepad tree` / `micepad help`. Always introspect before guessing — the CLI is server-driven, new commands may appear.
+1. **Never fabricate CLI commands.** Before starting, check the target server’s `micepad tree` then each step’s leaf `--help` (e.g. `micepad sessions create --help`). Missing path or flag? Stop even on exit 0; no legacy fallback.
 2. **Confirm destructive actions** (sending campaigns, cancelling campaigns, revoking QR tokens) before executing.
 3. **Read before write.** List/show before create/update/delete. For forms, list fields (including hidden ones) before adding new ones.
-4. **Respect event context.** Use `micepad whoami` to verify context before taking action.
-5. **Capture IDs from output.** Commands return prefixed IDs (`frm_abc12`, `cmp_xyz99`, `pax_abc123`). Parse and reuse them.
+4. **Verify context** with `micepad whoami`. For selected-event commands including `events update` and audience ID lookup, match account and `events current --json` slug to scoped discovery or stop. Failed selection can leave the previous event active.
+5. **Reuse returned IDs.** Scoped reads and event content require positive decimal IDs without leading zeros, not legacy prefixed IDs.
 6. **Never expose credentials, tokens, or session data.**
 7. **Never auto-import.** No `--yes`, no one-shot import. Always the multi-step workflow. See **Importing Participants**.
 
 ## Assess Before You Act
 
-On first interaction or when context is unclear, **read the room**:
+Discover scope (replace sample IDs):
 
 ```bash
-micepad whoami           # Who am I? What account/event?
-micepad events list      # What events exist?
-micepad events stats     # How far along is this event?
+micepad whoami
+micepad accounts list
+micepad events list --account-id 12
+micepad events stats  # Verified selection only
 ```
 
 Then determine the user's **stage** and adapt:
@@ -83,7 +101,7 @@ Then determine the user's **stage** and adapt:
 | Event starts today/tomorrow | **Go time** | Speed mode: short confirmations, batch actions, live monitoring |
 | Event date has passed | **Post-event** | Offer wrap-up: exports, thank-yous, cleanup |
 
-**When a user says "set up my event"** — don't just start creating. Ask: What kind of event? How many attendees? Do you have a speaker list? When is it? Then tailor setup to their answers.
+**Before setup**, ask about event type, attendance, speakers, dates and timezone.
 
 ## Domain Model
 
@@ -92,12 +110,7 @@ Then determine the user's **stage** and adapt:
 
 ### Groups vs Registration Types
 
-These are separate concepts — don't confuse them:
-
-- **Groups** = tags for categorizing participants (Speakers, Sponsors, Staff). **Multiple per participant.** Used for badge colors, filtering, access.
-- **Registration Types** = ticket tiers with capacity (Early Bird, GA). **Exactly one per participant.** The ticket they bought.
-
-A participant has both. Example: "General Admission" reg type + "Speakers" and "VIP" groups.
+Participants have one **registration type** (ticket tier with capacity) and may have multiple **groups** (tags for filtering, badges and access). A Speakers group neither creates profiles nor assigns presenters.
 
 ### Other Entities
 
@@ -110,29 +123,24 @@ A participant has both. Example: "General Admission" reg type + "Speakers" and "
 
 ### Quick Setup — New Event
 
-Adapt based on event type and size. This is the standard conference pattern:
+Verify the selected account. `--name` skips the wizard. Creation selects the event.
 
 ```bash
+micepad events create --help  # Require --timezone
 micepad accounts use "Org Name"
-micepad events create --name "Conference 2026" --slug conf-2026 --format in_person \
-  --start "2026-09-23 08:00" --end "2026-09-24 18:00" --venue "Convention Center"
-micepad groups create --name "Speakers" --color purple
-micepad groups create --name "Sponsors" --color amber
-micepad groups create --name "Attendees" --color blue
-micepad regtypes create --name "Early Bird" --capacity 300
-micepad regtypes create --name "General Admission" --capacity 500 --default
-micepad regtypes create --name "Speaker" --capacity 50
+micepad whoami
+micepad events create --name Conference --timezone Asia/Singapore \
+  --start "2027-05-11 09:00" --end "2027-05-11 17:00"
+micepad events current --json
 ```
 
-Then set up the registration form:
-```bash
-micepad forms list                      # Find default form ID
-micepad forms fields frm_xxx            # Check existing/hidden fields first!
-micepad forms add-field frm_xxx --type company --label "Company" --required
-micepad forms update frm_xxx --title "Conference Registration" --submit_label "Register Now"
-micepad forms publish frm_xxx
-micepad forms url frm_xxx               # Share this with users
-```
+**Check stderr even on success.** “Registration closes at or before opening” means the event exists. Don’t retry; correct registration in Studio before publishing.
+
+- `events create` / `events update`: IANA `--timezone`. Creation defaults: account zone (UTC fallback), local 09:00 three days ahead, eight elapsed hours. Updates retain the zone and endpoint instants unless supplied.
+- Bare `--start` and `--end` use event-local time; offsets or `Z` preserve instants. Ask for another local time on DST gaps or repeats. Don’t assume forms/campaigns use event time.
+- Zone changes conflict if days or sessions exist, a published form’s effective window shifts or a scheduled form becomes invalid. No update is saved; review registration and form schedules in Studio.
+
+Verify selection, configure groups and ticket tiers, then inspect `forms list` and `forms fields ID` before publishing.
 
 **After each phase, suggest the next**: "Groups and registration are set up. Want to set up badges next, or import your speaker list first?"
 
@@ -207,27 +215,27 @@ micepad forms unpublish frm_xxx                 # Close registration
 | `micepad login` / `logout` | Authenticate / clear session |
 | `micepad whoami` | Current user, account, active event |
 | `micepad accounts list` / `use NAME` | Switch account |
-| `micepad events list` / `use SLUG` / `current` / `stats` | Event context |
-| `micepad events create` | `--name`, `--slug`, `--format`, `--start`, `--end`, `--venue`, `--description` |
+| `micepad events list --account-id A` / `use SLUG` / `current` / `stats` | Event context |
+| `micepad events create` / `update` | `--timezone`, `--start`, `--end` (Quick Setup) |
 
 ### Participants
 | Command | Purpose |
 |---------|---------|
-| `micepad pax list` | `--status`, `--checkin`, `--group`, `--search`, `--filter` |
-| `micepad pax show ID` | Detail view |
+| `micepad pax list --account-id A --event-id E` | Scoped list |
+| `micepad pax show --account-id A --event-id E --id P` | Scoped detail |
 | `micepad pax add` | `--email`, `--first_name`, `--last_name`, `--company`, `--job_title`, `--reg-type` |
 | `micepad pax update ID` | `--group`, `--rsvp`, `--company`, `--contact-phone`, etc. |
 | `micepad pax checkin ID` / `checkout ID` | Check in/out |
 | `micepad pax count` | `--by group` / `--by rsvp` / `--by checkin` |
 | `micepad pax export` | `--all`, `--group`, `--status`, `--fields`, `--format csv/xlsx`, `--output` |
 
-**Participant IDs** accept: prefix ID (`pax_abc123`), email, or registration/QR code.
+**Legacy participant IDs** accept: prefix ID (`pax_abc123`), email, or registration/QR code.
 
 ### Groups & Registration Types
 | Command | Purpose |
 |---------|---------|
 | `micepad groups list` / `create` / `show NAME` | `--name`, `--color` (gray/purple/blue/green/amber/red/indigo/pink) |
-| `micepad regtypes list` / `create` | `--name`, `--capacity`, `--default` |
+| `micepad regtypes list` / `create` / `show NAME` | `--name`, `--capacity`, `--default` |
 
 ### Forms
 | Command | Purpose |
@@ -299,6 +307,51 @@ micepad badges add-field ID --type qr_code
 | `micepad qrlogin generate` | `--name`, `--hours 48`, `--max_uses` |
 | `micepad qrlogin list` / `revoke ID` | Token management |
 
+## Event Content
+
+**39 commands where supported.** Pass `--account-id` and `--event-id` every time; never rely on or change saved selection. Full path first, then advertised named options once each. No prompts. All groups support `list`, `show`, `create`, `update`. Include parent on every verb; target on show, update and delete. Use resource IDs, not attendee or Content IDs.
+
+| Command group | Parent | Target |
+|---|---|---|
+| `events days` | — | `--day-id` |
+| `locations` | — | `--location-id` |
+| `tracks` | — | `--track-id` |
+| `sessions` | — | `--session-id` |
+| `sessions presenters` | `--session-id` | `--presenter-id` |
+| `speakers directories` | — | `--directory-id` |
+| `speakers categories` | `--directory-id` | `--category-id` |
+| `speakers` | `--directory-id` | `--speaker-id` |
+
+**Permissions.** Assigned collaborators and event creators can manage speakers and edit existing directories/categories but cannot create either. Event creators can create events; collaborators cannot. Check-in assistants can’t manage content. Even presenter reads require session-update permission.
+
+`speakers directories list` can omit accessible directories; use scoped `show` or nested commands with a verified ID. Never guess.
+
+**Schedule a restricted session**
+
+```bash
+micepad events days list --account-id 12 --event-id 34
+micepad sessions list --account-id 12 --event-id 34 --date 2027-05-11
+# Confirm date, metadata.timezone and audience IDs before creating
+micepad sessions create --account-id 12 --event-id 34 --title Briefing \
+  --date 2027-05-11 --start 10:15 --end 11:00 --access-right selected_group --group-ids 4,5
+```
+
+**Timing.** Creation requires `--title`, `--date`, `--start` and `--end`. Match an event day if defined. Use `YYYY-MM-DD` and event-local `HH:MM` per `metadata.timezone`; no UTC conversion, offsets or `Z`. DST gaps and repeats are rejected; ask again. End later that day or use `--end none`. Moving sessions preserves omitted local clocks; moving days doesn’t move sessions.
+
+**Audience** (sessions, speakers and speaker directories only):
+
+- In the verified **selected** event, confirm a unique group name with `groups list` before `groups show NAME --json` (first match only). For registration types use `regtypes show NAME --json`. Verify `Name`; use numeric `ID`, never list IDs (`regtypes list --json` shifts columns). Stop if missing or ambiguous.
+- Inspect with `show`, not list. Omit both flags on unrelated edits. Send both as above (one or more unique IDs; membership in **any** selected group or registration type qualifies) or `--access-right everyone --group-ids '[]'` (default). Only directories allow `--access-right none --group-ids '[]'`.
+- Even with `everyone`, event, section and directory limits apply. Speaker `--visibility` (visible/hidden) is separate; hidden names may still appear on sessions.
+
+**Session check-in.** New sessions start linked, disabled and closed. Check `item.check_in_access_linked`: linked access follows the audience; separate rules persist. Neither linkage nor separate groups are editable here. For audience, `--enable-checkin` or `--checkin-status` updates pass `item.check_in_access_revision` from a fresh `sessions show` as `--check-in-access-revision`. Omit otherwise. On conflict reread and reassess.
+
+**Edit only requested fields.** Booleans take `true`/`false`. Clear only fields listed under `--clear`. ID lists replace sets; `[]` clears. Patch one enabled `--locale`. Use Markdown for missing bios/descriptions, `--find-text OLD --replace-text NEW` for one literal match within one text node. Never rewrite HTML; use Studio for structural changes.
+
+**Presenters.** Check directory speakers and lineup before `sessions presenters create` with `--session-id` and `--speaker-id`. Don’t change attendee links while assigned.
+
+**No session deletion.** All seven other deletes require user confirmation then bare `--yes`. Presenter deletion unlinks by assignment ID without deleting either record. Warn before speaker deletion: it removes assignments and incoming custom-list links and clears notification targets.
+
 ## Importing Participants
 
 **Always use the multi-step workflow. Never `--yes`. Never one-shot.**
@@ -338,20 +391,9 @@ Verify: `micepad pax count --by group`.
 
 ## List Command Conventions
 
-All `list` commands share these flags:
+**Scoped reads** (`accounts list`, `events list`, `pax list/show`) and event content default to JSON: `items`/`item` plus `metadata`. Failures: stderr `error.code`/`error.message`, exit 2 invalid input or 1 refusal. On lists use `--page` 1–10000 and `--limit` 1–100 (defaults 1/20), not legacy filters.
 
-| Flag | Purpose | Default |
-|------|---------|---------|
-| `--filter=FILTER` | Ransack query (`name_cont=acme,status_eq=active`) | — |
-| `--limit=N` | Max rows | 50 |
-| `--page=N` | Pagination | 1 |
-| `--search=TEXT` | Fuzzy name/email (on `pax list`, `events list`) | — |
-| `--status=STATUS` | Status filter (on `pax list`, `forms list`) | — |
-| `--checkin=STATUS` | `checked_in`/`not_checked_in`/`checked_out` (on `pax list`) | — |
-| `--group=NAME` | Group filter (on `pax list`) | — |
-| `--type=TYPE` | Type filter (on `campaigns list`, `forms list`) | — |
-
-**`--json` is broken** — returns table format. Don't rely on it.
+**Legacy** `--json` is opt-in; verify output even on exit 0. Check help for filters.
 
 ## Diagnostics
 
