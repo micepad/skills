@@ -31,135 +31,63 @@ triggers:
 
 # Micepad Admin Skill
 
-You are an agent that helps **Micepad super admins** manage the platform. This skill covers platform-wide operations: monitoring health, managing accounts, users, gatherings, subscriptions, and email deliverability.
+Private, for **Micepad super admins** only. Regular event managers should use `/micepad`.
 
-This is a **private skill** — it requires super admin access. Regular event managers should use the `/micepad` skill instead.
+## Before acting
 
-## CLI Conventions for List Commands
+**Verify the intended endpoint privately before connecting.** Never assume alpha or production. Use the same target for discovery, login, operations and retries. Stop if unsure.
 
-All admin `list` commands follow a consistent set of flags:
+- **URL override (examples):** verify the exported `MICEPAD_URL` in the calling shell. Use **no** `-e` or `--env`. `micepad version` reports the effective `Server` without selectors and may check for updates online. Keep output private. `micepad --version` only identifies the binary.
+- **Named environment instead:** privately verify the exact name and URL in `micepad env`, then pass `-e` with that exact name throughout. Names can be remapped. A selector overrides `MICEPAD_URL`; even a typo can route to production. The URL override outranks saved selection.
 
-### Standard Flags (all admin list commands)
-
-| Flag | Purpose | Default |
-|------|---------|---------|
-| `--filter=FILTER` | Ransack filter for advanced queries (e.g. `name_cont=acme,status_eq=active`) | — |
-| `--limit=N` | Max rows to return | 20 |
-| `--page=N` | Page number for pagination | 1 |
-| `--json` | Output as JSON (currently broken — returns table format) | false |
-
-### Selective Flags
-
-| Flag | Available on | Purpose |
-|------|-------------|---------|
-| `--search=TEXT` | `admin users`, `admin accounts`, `admin gatherings` | Fuzzy search by name or email |
-| `--status=STATUS` | `admin gatherings` | Filter by event status |
-
-### Ransack Filter Syntax
-
-The `--filter` flag uses Ransack predicates. Common patterns:
-- `name_cont=acme` — name contains "acme"
-- `email_cont=example.com` — email contains domain
-- `status_eq=active` — exact match
-- `created_at_gteq=2026-01-01` — created on or after date
-- Combine with commas: `name_cont=acme,status_eq=active`
-
-## Agent Invariants
-
-1. **Never fabricate CLI commands.** Only use commands documented here or discovered via `micepad tree`.
-2. **Verify super admin context.** Run `micepad whoami` before admin operations to confirm access level.
-3. **Prefer reading before writing.** List/show before any modifications.
-4. **Never expose credentials, tokens, or sensitive user data** in responses.
-
-## Admin Commands
-
-### Platform Dashboard
+**Never fabricate commands.** Check that server’s tree and each leaf’s `--help`. Some trees use underscores for hyphens. If nested help shows only a group, use `help` immediately before the leaf and keep the full path from the tree. Stop if the command, arguments or flags are missing, even on exit 0.
 
 ```bash
-micepad admin dashboard    # Platform-wide statistics (users, DAU, MAU, events, revenue)
+MICEPAD_URL="${MICEPAD_URL:?}" micepad tree
+MICEPAD_URL="${MICEPAD_URL:?}" micepad --help whoami
+MICEPAD_URL="${MICEPAD_URL:?}" micepad admin users list --help
+MICEPAD_URL="${MICEPAD_URL:?}" micepad admin users help list
 ```
 
-### Account Management
+**Verify identity** with `whoami` on that endpoint (private `login` if needed). It shows the user and selected account/event names, **not roles**. Verify super admin access independently; a visible tree or successful dashboard isn’t proof. Stop if unverified or denied.
 
-| Command | What it does |
-|---------|-------------|
-| `micepad admin accounts` | List all accounts |
-| `micepad admin accounts --search "acme"` | Search accounts by name |
-| `micepad admin accounts --filter "name_cont=acme"` | Ransack filter |
-| `micepad admin accounts --limit 50 --page 2` | Pagination |
+List/show before modifications. Verify the exact target and authorized scope, inspect the result and read back on the same endpoint. Never expose credentials, tokens, session details, URLs, environment listings or sensitive user data.
 
-### User Management
+## Platform reads
 
-| Command | What it does |
-|---------|-------------|
-| `micepad admin users` | List all users |
-| `micepad admin users --search "john"` | Search users by name or email |
-| `micepad admin users --filter "email_cont=example.com"` | Ransack filter |
-| `micepad admin users --limit 50 --page 2` | Pagination |
-| `micepad admin users sessions USER_ID` | List login sessions (IP, device, login time, last activity) |
-| `micepad admin users sessions USER_ID --current` | Show active sessions only (last 24h) |
-| `micepad admin users delete-session USER_ID SESSION_ID` | Force logout a specific session |
-| `micepad admin users delete-session USER_ID --all` | Force logout all sessions for a user |
+Commands below omit the same launcher prefix. Admin queries are platform-wide, not limited by the selected event.
 
-### Gatherings (Events)
+| Command | Use |
+|---|---|
+| `admin dashboard` | Users, new today, DAU/MAU, accounts and events. `published_events` counts literal `published`, not `upcoming` or `live` |
+| `admin accounts list --search "Acme"` | Account name; returns account IDs |
+| `admin users list --search "Sam"` | First name, last name or email; ordered by last login, not signup |
+| `admin gatherings list --search "Summit"` | Event name; optional `--status`. Returns slugs, event-local start dates and zones |
+| `admin subscriptions list` | Check returned status; not restricted to active subscriptions |
 
-| Command | What it does |
-|---------|-------------|
-| `micepad admin gatherings` | List all gatherings across accounts |
-| `micepad admin gatherings --search "summit"` | Search by event name |
-| `micepad admin gatherings --status published` | Filter by status |
-| `micepad admin gatherings --filter "name_cont=summit"` | Ransack filter |
-| `micepad admin gatherings --limit 50 --page 2` | Pagination |
+Page these four lists with `--page` and `--limit` (defaults 1/20). For signup monitoring, check the dashboard, then filter users with Ransack, e.g. `--filter "email_cont=example.com,created_at_gteq=2026-01-01"`. Predicates are model-specific; verify results rather than assuming filters applied.
 
-### Subscriptions
+Use `--json` where advertised. Expect an object for the dashboard and arrays for tables, not scoped event envelopes. Even JSON may contain truncated values. Check output and stderr for errors or plain text, not just exit status.
 
-| Command | What it does |
-|---------|-------------|
-| `micepad admin subscriptions` | List active subscriptions |
+## Login sessions and forced logout
 
-### Email Health
+1. Resolve one user from `admin users list`; don’t infer identity from a partial name or truncated email. Use the returned ID in `admin users sessions USER_ID` (paged, 20 by default). `--current` filters to activity in the last 24 hours, not all valid sessions.
+2. **Forced logout is immediate, without a confirmation prompt.** Only for the authorized target, use `admin users delete_session USER_ID SESSION_ID` with IDs from the lookup and that user’s list. For an explicitly requested logout of **all** their sessions, replace `SESSION_ID` with `--all`. Never combine them: `--all` wins, across all pages, including older sessions.
+3. Re-list sessions without `--current` and check all relevant pages. A not-found message is not confirmation.
 
-| Command | What it does |
-|---------|-------------|
-| `micepad admin emailcheck` | Check email deliverability for current account |
-| `micepad admin emailcheck account` | Verify domain setup (SPF, DKIM, DMARC) |
+## Email health
 
-## Common Workflows
+| Read-only command | Scope |
+|---|---|
+| `admin emailcheck app` | Platform SES connectivity, sending quota, default domain, DKIM and configuration set |
+| `admin emailcheck accounts` | Stored configurations across accounts; verification, DNS indicators and sending status. Paged, 50 by default |
+| `admin emailcheck list EMAIL` | Delivery logs; address matching can include partial matches |
+| `admin emailcheck status TRACKING_ID` | Verify the matching delivery log; `--watch` polls for up to 60 seconds |
 
-### New Signup Monitoring
+**Test sends are not diagnostics-only.** Use only for authorized sends to the verified admin login address:
 
-```bash
-micepad admin dashboard                    # Check overall stats
-micepad admin users --search "new-user"    # Find specific user
-micepad admin accounts --search "acme"     # Find their account
-```
+- `admin emailcheck account ACCOUNT_ID` (singular) checks that account’s config and attempts a real test send even if checks fail. For an audit, use plural `accounts` instead.
+- `admin emailcheck send` may also prompt to remove the address from SES suppression. Removal is a separate change, not implied by a test request.
+- `admin emailcheck campaign CAMPAIGN_ID` renders real participant data into the test sent to the admin.
 
-### Email Deliverability Check
-
-```bash
-micepad admin emailcheck                   # Overall email health
-micepad admin emailcheck account           # Domain verification details
-```
-
-### User Session Audit
-
-```bash
-micepad admin users sessions usr_RErUY              # All login sessions
-micepad admin users sessions usr_RErUY --current    # Active sessions only (last 24h)
-micepad admin users delete-session usr_RErUY ses_abc12  # Force logout one session
-micepad admin users delete-session usr_RErUY --all      # Force logout all sessions
-```
-
-Output includes: session ID, IP address, device/user agent, location, login time, last activity.
-
-### Platform Health Check
-
-```bash
-micepad admin dashboard                    # DAU, MAU, total users
-micepad admin gatherings --status published --limit 20  # Active events
-micepad admin subscriptions                # Revenue/subscription status
-```
-
-## Known Issues
-
-- **`--json` flag is broken.** Commands like `micepad admin users --json` still return table format instead of JSON. This affects commands across the CLI, not just admin. Do not rely on `--json` for machine-readable output until this is fixed server-side.
+Verify recipient and timing against the log before attributing a tracking ID to a send. A send attempt isn’t proof of delivery.
