@@ -164,7 +164,8 @@ For selected `pax update`, `checkin` and `checkout`, Launchpad matches a numeric
 
 ### Registration forms
 
-- Check `forms settings ID` and `forms fields ID` for positions and hidden defaults (company_name, job_title). Unhide via `forms update-field ID VARIABLE --visible` rather than duplicate. Check `forms field-types` before `forms add-field ID`.
+- Check `forms settings ID` and `forms fields ID` for positions and hidden defaults (company_name, job_title). Unhide a matching field on the requested form with `forms update-field ID VARIABLE --visible` rather than duplicate it.
+- Check `forms field-types` before `forms add-field ID`. Legacy servers can save a hidden field across multiple forms before reporting failure. Never retry blindly: recheck `forms fields ID` on the target and other event forms. If the field exists or the result is unclear, don’t add it again.
 - Inspect `forms field-conditions ID VARIABLE` first. `forms set-field-condition ID VARIABLE` requires an earlier visible, answerable `--source`, compatible `--operator` and sometimes `--value`. Replaces unless `--append` (combine via `--logic and` or `or`). Remove with `forms clear-field-conditions ID VARIABLE`.
 - Examples: text `contains`, dropdown/radio `in`, checkbox `includes_any`, number `greater_than`, date `before`. Multi-values are comma-separated; `between` takes `FROM..TO`.
 - Use `forms publish ID` or, after confirmation, `forms unpublish ID --yes`. Setting `--status` via `forms update ID` can leave a published form hidden. Read back `Status`, `Visibility` and `Submissions` with `forms show ID`.
