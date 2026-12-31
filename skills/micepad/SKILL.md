@@ -109,7 +109,7 @@ Scoped reads and event content default to JSON (`items` or `item`, plus `metadat
 
 ## Guided Workflows
 
-**Before setup**, ask about event type, attendance, speakers, dates and timezone. Guide setup, suggest badges and pre-event emails, then offer live monitoring and wrap-up.
+**Before setup**, ask about event type, attendance, speakers, dates and timezone. Guide setup, suggest badges and pre-event emails, then offer event-day snapshots and wrap-up.
 
 ### Quick Setup — New Event
 
@@ -133,13 +133,13 @@ Verify returned times, zone and selection against fresh discovery. Configure gro
 
 Report a checklist and offer to fix gaps individually:
 
-- Dates, venue, `events stats`, `groups list`. For each tier, verify `Name` in `regtypes show NAME --json` and read `Capacity`. Shifted columns in `regtypes list` can show participant count as capacity in both table and JSON output.
+- Dates, venue, `events stats --json`, `groups list`. For each tier, verify `Name` in `regtypes show NAME --json` and read `Capacity`. Shifted columns in `regtypes list` can show participant count as capacity in both table and JSON output.
 - `forms list` → `forms show ID` (published and accepting?), `badges list` (coverage by registration type).
 - `checkins staff`, `qrlogin list`, `campaigns list --type email` (sent?).
 
 ### Conference Day Operations
 
-Batch actions with short confirmations. Monitor `checkins stats --watch`, `checkins recent --watch`, `pax count --by checkin` and `checkins staff-activity`.
+Batch actions with short confirmations. Take single snapshots with `checkins stats --json` or `checkins recent --json`. Summarize without personal data. For breakdowns use `pax count --by checkin` and `checkins staff-activity`.
 
 **Walk-in**: after checking for duplicates and verifying the group, run the requested steps together. Use `pax add` with `--email`, `--first-name` and `--group`. Verify the new participant and reuse its returned ID for `pax update ID --rsvp confirmed` and `pax checkin ID`. Stop on ambiguity or failure.
 
@@ -165,7 +165,8 @@ For selected `pax update`, `checkin` and `checkout`, Launchpad matches a numeric
 ### Registration forms
 
 - Check `forms settings ID` and `forms fields ID` for positions and hidden defaults (company_name, job_title). Unhide a matching field on the requested form with `forms update-field ID VARIABLE --visible` rather than duplicate it.
-- Check `forms field-types` before `forms add-field ID`. Legacy servers can save a hidden field across multiple forms before reporting failure. Never retry blindly: recheck `forms fields ID` on the target and other event forms. If the field exists or the result is unclear, don’t add it again.
+- Check `forms field-types`. Always pass `--type` and give new fields an explicit nonblank `--label`, e.g. `forms add-field ID --type text --label Department`. To reuse an existing shared `first_name` or `last_name` preset, specify its type and omit `--label` and `--required`.
+- Legacy servers can save a hidden field across multiple forms before reporting failure. Never retry blindly: recheck `forms fields ID` on the target and other event forms. If the field exists or the result is unclear, don’t add it again.
 - Inspect `forms field-conditions ID VARIABLE` first. `forms set-field-condition ID VARIABLE` requires an earlier visible, answerable `--source`, compatible `--operator` and sometimes `--value`. Replaces unless `--append` (combine via `--logic and` or `or`). Remove with `forms clear-field-conditions ID VARIABLE`.
 - Examples: text `contains`, dropdown/radio `in`, checkbox `includes_any`, number `greater_than`, date `before`. Multi-values are comma-separated; `between` takes `FROM..TO`.
 - Use `forms publish ID` or, after confirmation, `forms unpublish ID --yes`. Setting `--status` via `forms update ID` can leave a published form hidden. Read back `Status`, `Visibility` and `Submissions` with `forms show ID`.

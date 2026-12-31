@@ -31,7 +31,9 @@ Verify the requested name in the listing and reload your agent. For skills manag
 Skill installation and discovery need no Micepad login. Before using the skill, privately verify the intended endpoint. Never assume alpha or production.
 
 - With an exported `MICEPAD_URL`, verify its value privately and use no selector. `micepad version` shows the effective `Server` without a selector and can check for updates; don’t share its output.
-- Alternatively verify the exact name and URL privately with `micepad env`, then pass `-e` with that exact name on every call. A selector overrides `MICEPAD_URL`; a typo can send requests to production. Without a selector the override wins over saved selection.
+- Alternatively verify the exact name and URL privately with `micepad env`, then pass `-e` with that exact name on every server call. A selector overrides `MICEPAD_URL`; a typo can send requests to production. Without a selector the override wins over saved selection.
+
+Change saved settings only on request. Keep commands and output private; check `micepad env` before and after. Use `micepad configure --url URL` only for the existing active environment or `micepad env add NAME URL` for a verified unused name. `MICEPAD_URL` doesn’t select a saved entry, and older launchers can ignore `-e` here.
 
 On the verified endpoint, inspect the tree and each intended leaf’s help. Example using the URL override:
 
