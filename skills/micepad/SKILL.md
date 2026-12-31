@@ -108,7 +108,7 @@ Scoped reads and event content default to JSON (`items` or `item`, plus `metadat
 1. Match the account to discovery. To switch by unique name, use `accounts use "Org Name" --json` and verify returned `ID` against A. Switching clears the event.
 2. Select with `events use SLUG` if needed. Recheck `whoami` and match `events current --json` → `Slug` to discovery. Stop on failure, ambiguity or mismatch: failed selection can leave the previous event active.
 
-**Account suppressions.** Verify the selected account and account-admin authorization. For the authorized address, use only `suppressions list --json --email EMAIL` in private. The filter matches substrings; require an exact match on the full JSON `email`. Stop on ambiguity or truncation, possible even in JSON on older servers. Report absence only after checking all filtered pages. Share only the requested status, never addresses or rows. Absence or removal doesn’t guarantee delivery; global suppression may still apply.
+**Account suppressions.** Verify the selected account and account-admin authorization. Trim surrounding whitespace and lowercase the entire authorized address to get `EMAIL`. In private, use only `suppressions list --json --email EMAIL`. The filter matches substrings; require the full JSON `email` to match `EMAIL` exactly. Stop on ambiguity or truncation, possible even in JSON on older servers. Report absence from this account’s list only after checking all filtered pages. Share only the requested status, never addresses or rows. Absence or removal doesn’t guarantee delivery; global suppression may still apply.
 
 ## Guided Workflows
 
