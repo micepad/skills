@@ -133,7 +133,7 @@ Verify returned times, zone and selection against fresh discovery. Configure gro
 
 Report a checklist and offer to fix gaps individually:
 
-- Dates, venue, `events stats`, `groups list`, `regtypes list` (capacity).
+- Dates, venue, `events stats`, `groups list`. For each tier, verify `Name` in `regtypes show NAME --json` and read `Capacity`. Shifted columns in `regtypes list` can show participant count as capacity in both table and JSON output.
 - `forms list` → `forms show ID` (published and accepting?), `badges list` (coverage by registration type).
 - `checkins staff`, `qrlogin list`, `campaigns list --type email` (sent?).
 
@@ -203,7 +203,7 @@ Read back with `sessions show` using the returned `item.id` as `--session-id`.
 
 **Audience** (sessions, speakers and speaker directories only):
 
-- In the verified **selected** event, confirm a unique group name across `groups list` pages before `groups show NAME --json` (first match only). For registration types use `regtypes show NAME --json`. Verify `Name`; use numeric `ID`, never list IDs (some versions shift columns in `regtypes list --json`). Stop if missing or ambiguous.
+- In the verified **selected** event, confirm a unique group name across `groups list` pages before `groups show NAME --json` (first match only). For registration types use `regtypes show NAME --json`. Verify `Name`; take numeric `ID` and tier `Capacity` only from `show`, never from a list. Stop if missing or ambiguous.
 - Inspect with `show`, not list. Omit both flags on unrelated edits. Send both audience flags as above (one or more unique IDs; membership in **any** selected group or registration type qualifies) or `--access-right everyone --group-ids '[]'` (default). Only directories allow `--access-right none --group-ids '[]'`.
 - Even with `everyone`, event, section and directory limits apply. Speaker `--visibility` (visible/hidden) is separate; hidden names may still appear on sessions.
 
