@@ -85,7 +85,7 @@ MICEPAD_URL="${MICEPAD_URL:?}" micepad tree
 MICEPAD_URL="${MICEPAD_URL:?}" micepad sessions create --help
 ```
 
-Below, command fragments omit the same launcher prefix. For top-level leaves use `--help whoami` or `--help login`. If nested help shows only a group, use e.g. `pax export help start` and retain the full path even if the banner omits a parent. Trees may show underscores; use the leaf spelling (e.g. `import-resume`, not `import_resume`).
+Below, command fragments omit the same launcher prefix. For top-level leaves use `--help whoami` or `--help login`. If nested help shows only a group, put `help` immediately before the leaf and retain the full path even if the banner omits a parent. Trees may show underscores; use the leaf spelling (e.g. `import-resume`, not `import_resume`).
 
 ## Scope and discovery
 
@@ -113,7 +113,7 @@ Scoped reads and event content default to JSON (`items` or `item`, plus `metadat
 
 ### Quick Setup — New Event
 
-Verify account, existing events and `--timezone` support. Prefer `events create --name …`: the wizard ignores `--venue` and `--format`. Creation selects the event. Example arguments:
+Verify account, existing events and `--timezone` support. Use `events create --name NAME`. Creation selects the event. Example arguments:
 
 ```text
 --name Conference --timezone Asia/Singapore --start "2027-05-11 09:00" --end "2027-05-11 17:00"
@@ -153,7 +153,7 @@ Draft a thank-you email with survey CTA for confirmed attendees. Offer full XLSX
 |---|---|
 | Participants | `pax add` / `pax update ID`: `--company`, `--job-title`, `--reg-type` (one ticket tier), `--group` (adds membership). `pax count --by group` or `--by rsvp`. |
 | Attendance | `pax checkin ID` / `pax checkout ID`: event’s default session or lobby. Choose with `--session SESSION_ID` or `--session lobby`. |
-| Exports | `pax export fields` then `pax export start`: `--fields` or `--all`, `--group`, `--status`, `--format csv` (default xlsx), `--output` filename in CLI storage. |
+| Exports | Check `pax export fields` (required fields are always included). Match the approved scope, e.g. `pax export --fields rsvp_status,checkin_status --yes` or `pax export --all --yes`. Options: `--group`, `--status`, `--format csv` (default xlsx), `--output` filename in CLI storage. |
 | Groups & tiers | `groups create --name NAME`, `regtypes create --name NAME --capacity N`. Normal groups are tags for filtering and access. A Speakers group neither creates profiles nor assigns presenters. |
 | Badges | Check `badges show ID` first. `badges create --name NAME --groups "Tier1,Tier2"` takes **registration type names**, replacing their prior badge assignments. Add fields with `badges add-field ID --type full_name`. |
 | Campaigns | `campaigns create --type email` or `--type whatsapp`. Before `campaigns update ID` or other actions, verify ID, type and name via `campaigns show ID`: WhatsApp wins ID collisions. For email inspect `campaigns sections ID` before `campaigns add-section ID --type content --content TEXT`. |
@@ -169,7 +169,7 @@ For selected `pax update`, `checkin` and `checkout`, Launchpad matches a numeric
 - Inspect `forms field-conditions ID VARIABLE` first. `forms set-field-condition ID VARIABLE` requires an earlier visible, answerable `--source`, compatible `--operator` and sometimes `--value`. Replaces unless `--append` (combine via `--logic and` or `or`). Remove with `forms clear-field-conditions ID VARIABLE`.
 - Examples: text `contains`, dropdown/radio `in`, checkbox `includes_any`, number `greater_than`, date `before`. Multi-values are comma-separated; `between` takes `FROM..TO`.
 - Use `forms publish ID` or, after confirmation, `forms unpublish ID --yes`. Setting `--status` via `forms update ID` can leave a published form hidden. Read back `Status`, `Visibility` and `Submissions` with `forms show ID`.
-- If explicitly requested, share the verified public registration link from `forms url ID`.
+- If explicitly requested, share the verified public registration link (`URL` in `forms show ID --json`).
 
 ## Event Content
 
