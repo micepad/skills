@@ -35,6 +35,7 @@ triggers:
   - micepad participant
   - micepad checkin
   - micepad campaign
+  - micepad suppressions
   - micepad import
   - micepad export
   - micepad form
@@ -107,6 +108,8 @@ Scoped reads and event content default to JSON (`items` or `item`, plus `metadat
 1. Match the account to discovery. To switch by unique name, use `accounts use "Org Name" --json` and verify returned `ID` against A. Switching clears the event.
 2. Select with `events use SLUG` if needed. Recheck `whoami` and match `events current --json` → `Slug` to discovery. Stop on failure, ambiguity or mismatch: failed selection can leave the previous event active.
 
+**Account suppressions.** Verify the selected account and account-admin authorization. For the authorized address, use only `suppressions list --json --email EMAIL` in private. The filter matches substrings; require an exact match on the full JSON `email`. Stop on ambiguity or truncation, possible even in JSON on older servers. Report absence only after checking all filtered pages. Share only the requested status, never addresses or rows. Absence or removal doesn’t guarantee delivery; global suppression may still apply.
+
 ## Guided Workflows
 
 **Before setup**, ask about event type, attendance, speakers, dates and timezone. Guide setup, suggest badges and pre-event emails, then offer event-day snapshots and wrap-up.
@@ -156,11 +159,21 @@ Draft a thank-you email with survey CTA for confirmed attendees. Offer full XLSX
 | Exports | Check `pax export fields` (required fields are always included). Match the approved scope, e.g. `pax export --fields rsvp_status,checkin_status --yes` or `pax export --all --yes`. Options: `--group`, `--status`, `--format csv` (default xlsx), `--output` filename in CLI storage. |
 | Groups & tiers | `groups create --name NAME`, `regtypes create --name NAME --capacity N`. Normal groups are tags for filtering and access. A Speakers group neither creates profiles nor assigns presenters. |
 | Badges | Check `badges show ID` first. `badges create --name NAME --groups "Tier1,Tier2"` takes **registration type names**, replacing their prior badge assignments. Add fields with `badges add-field ID --type full_name`. |
-| Campaigns | `campaigns create --type email` or `--type whatsapp`. Before `campaigns update ID` or other actions, verify ID, type and name via `campaigns show ID`: WhatsApp wins ID collisions. For email inspect `campaigns sections ID` before `campaigns add-section ID --type content --content TEXT`. |
-| Recipients | `campaigns add-recipients ID`: `--status`, `--group` and `--reg-type` combine by **union**, not intersection. Verify audience before `campaigns send ID`. `campaigns cancel ID` cancels scheduled delivery. Monitor `campaigns stats ID --watch`. |
 | Staff & kiosks | Check account-wide impact before approval: `checkins add-staff --email EMAIL` may invite or change an existing member’s role; `checkins remove-staff IDENTIFIER` deactivates the membership or cancels the invite. `qrlogin generate --name NAME` returns a secret; `qrlogin revoke ID` ends linked sessions. |
 
 For selected `pax update`, `checkin` and `checkout`, Launchpad matches a numeric ID, email or QR code uniquely. Prefer returned IDs. Don’t infer prefixed IDs from old examples or apply these lookups to scoped `pax show`.
+
+### Campaigns
+
+**Identity = verified selected event + channel + ID.** Use `--type email` or `--type whatsapp` for `campaigns list` and `campaigns create`. Check both channels across pages; lists omit archived email campaigns.
+
+Pass `--channel email` or `--channel whatsapp` on every ID command whose help advertises it, including reads. Overlapping IDs require `--channel`. If a leaf lacks it (older servers), stop unless the ID is unambiguous across channels. Never rely on WhatsApp-first lookup.
+
+Verify ID, type and name before acting. Email examples where supported:
+
+- Check `campaigns show ID --channel email --json` before `campaigns update ID --channel email` or other actions. Inspect `campaigns sections ID --channel email` before `campaigns add-section ID --channel email --type content --content TEXT`.
+- `campaigns add-recipients ID --channel email`: `--status`, `--group` and `--reg-type` combine by **union**, not intersection. Verify audience before sending. Get approval before `campaigns send ID --channel email` or `campaigns cancel ID --channel email` (scheduled delivery).
+- Take one snapshot with `campaigns stats ID --channel email --json`.
 
 ### Registration forms
 
