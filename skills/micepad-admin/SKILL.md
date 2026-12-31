@@ -51,7 +51,7 @@ MICEPAD_URL="${MICEPAD_URL:?}" micepad admin users help list
 
 **Verify identity** with `whoami` on that endpoint (private `login` if needed). It shows the user and selected account/event names, **not roles**. Verify super admin access independently; a visible tree or successful dashboard isn’t proof. Stop if unverified or denied.
 
-List/show before modifications. Verify the exact target and authorized scope, inspect the result and read back on the same endpoint. Never expose credentials, tokens, session details, URLs, environment listings or sensitive user data.
+List/show before modifications. Verify the exact target and authorized scope, inspect the result and read back on the same endpoint. Never expose credentials, tokens, session details or sensitive user data. Keep environment listings, sensitive endpoint URLs, authorization URLs and session URLs private.
 
 ## Platform reads
 
