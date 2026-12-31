@@ -113,7 +113,7 @@ Scoped reads and event content default to JSON (`items` or `item`, plus `metadat
 
 ### Quick Setup — New Event
 
-Verify the selected account and check existing events. Require `--timezone` in leaf help. `--name` skips the wizard; creation selects the new event. Example arguments for `events create`:
+Verify account, existing events and `--timezone` support. Prefer `events create --name …`: the wizard ignores `--venue` and `--format`. Creation selects the event. Example arguments:
 
 ```text
 --name Conference --timezone Asia/Singapore --start "2027-05-11 09:00" --end "2027-05-11 17:00"
@@ -125,7 +125,7 @@ Verify the selected account and check existing events. Require `--timezone` in l
 - Bare `--start` and `--end` use event-local time; offsets or `Z` preserve instants. Ask for another local time on DST gaps or repeats. Don’t assume forms/campaigns use event time.
 - Zone changes conflict if days or sessions exist, a published form’s effective window shifts or a scheduled form becomes invalid. No update is saved; review registration and form schedules in Studio.
 
-Check returned start, end and timezone, rediscover the event and verify selection. Configure groups and ticket tiers, then inspect registration before publishing.
+Verify returned times, zone and selection against fresh discovery. Configure groups and tiers; inspect registration before publishing.
 
 **After each phase, suggest the next**: "Groups and registration are set up. Want to set up badges next, or import your speaker list first?"
 
@@ -164,10 +164,10 @@ For selected `pax update`, `checkin` and `checkout`, Launchpad matches a numeric
 
 ### Registration forms
 
-- Inspect `forms settings ID` and `forms fields ID` including hidden defaults (company_name, job_title). Unhide with `forms update-field ID VARIABLE --visible` rather than duplicate. Check `forms field-types` before `forms add-field ID`.
-- Inspect `forms field-conditions ID VARIABLE` first. For `forms set-field-condition ID VARIABLE`, use an earlier visible, answerable `--source`, a compatible `--operator` and `--value` where needed. Replaces unless `--append`; combine with `--logic and` or `or`. `forms clear-field-conditions ID VARIABLE` removes rules.
+- Check `forms settings ID` and `forms fields ID` for positions and hidden defaults (company_name, job_title). Unhide via `forms update-field ID VARIABLE --visible` rather than duplicate. Check `forms field-types` before `forms add-field ID`.
+- Inspect `forms field-conditions ID VARIABLE` first. `forms set-field-condition ID VARIABLE` requires an earlier visible, answerable `--source`, compatible `--operator` and sometimes `--value`. Replaces unless `--append` (combine via `--logic and` or `or`). Remove with `forms clear-field-conditions ID VARIABLE`.
 - Examples: text `contains`, dropdown/radio `in`, checkbox `includes_any`, number `greater_than`, date `before`. Multi-values are comma-separated; `between` takes `FROM..TO`.
-- `forms reorder ID` shows order. Edit settings with `forms update ID`. After `forms publish ID`, check `forms show ID` → `Submissions`; `forms url ID` alone doesn’t prove readiness. `forms unpublish ID` returns to draft.
+- Use `forms publish ID` or, after confirmation, `forms unpublish ID --yes`. Setting `--status` via `forms update ID` can leave a published form hidden. Read back `Status`, `Visibility` and `Submissions` with `forms show ID`.
 
 ## Event Content
 
